@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, maximum-scale=1"
+  >
+
+  <title>Mosquito Collection Label</title>
+
+  <!-- Code 128 barcode library -->
+  <script
+    src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js">
+  </script>
+
+  <style>
+    :root {
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #f2f2f2;
+    }
+
+    .page {
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    .label {
+      width: 2.25in;
+      min-height: 1.25in;
+      margin: 0 auto;
+      padding: 0.08in;
+      box-sizing: border-box;
+      background: white;
+      border: 1px solid #999;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .title {
+      margin-bottom: 3px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .trap-name {
+      font-size: 10px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .details {
+      margin-top: 2px;
+      font-size: 8px;
+      line-height: 1.25;
+    }
+
+    #barcode {
+      display: block;
+      width: 100%;
+      max-height: 52px;
+      margin: 4px auto 1px;
+    }
+
+    .barcode-text {
+      font-size: 8px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .message {
+      margin-top: 8px;
+      padding: 8px;
+      background: white;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+
+    .error {
+      color: #a80000;
+    }
+
+    .buttons {
+      margin-top: 16px;
+      text-align: center;
+    }
+
+    button {
+      min-width: 140px;
+      padding: 12px 16px;
+      border: 1px solid #555;
+      border-radius: 4px;
+      background: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    @media print {
+      body {
+        margin: 0;
+        padding: 0;
+        background: white;
+      }
+
+      .page {
+        margin: 0;
+      }
+
+      .label {
+        margin: 0;
+        border: none;
+      }
+
+      .buttons,
+      .message {
+        display: none;
+      }
+
+      @page {
+        size: 2.25in 1.25in;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page">
+
+    <section id="label" class="label">
+      <div class="title">MOSQUITO COLLECTION</div>
+
+      <div id="trapName" class="trap-name"></div>
+
+      <div id="details" class="details"></div>
+
+      <svg id="barcode"></svg>
+
+      <div id="barcodeText" class="barcode-text"></div>
+    </section>
+
+    <div id="message" class="message" hidden></div>
+
+    <div class="buttons">
+      <button id="printButton" type="button">
+        Print Label
+      </button>
+    </div>
+
+  </main>
+
+  <script>
+    function getParameter(name) {
+      const parameters = new URLSearchParams(window.location.search);
+      return parameters.get(name)?.trim() || "";
+    }
+
+    function showError(message) {
+      const messageElement = document.getElementById("message");
+      messageElement.textContent = message;
+      messageElement.classList.add("error");
+      messageElement.hidden = false;
+
+      document.getElementById("label").hidden = true;
+      document.getElementById("printButton").disabled = true;
+    }
+
+    function formatDate(value) {
+      if (!value) {
+        return "";
+      }
+
+      const parsedDate = new Date(value);
+
+      if (Number.isNaN(parsedDate.getTime())) {
+        return value;
+      }
+
+      return parsedDate.toLocaleString();
+    }
+
+    const code = getParameter("code");
+    const trap = getParameter("trap");
+    const zone = getParameter("zone");
+    const date = getParameter("date");
+
+    if (!code) {
+      showError("No collection barcode was supplied.");
+    } else {
+      document.getElementById("trapName").textContent =
+        trap || "Trap location";
+
+      const detailParts = [];
+
+      if (zone) {
+        detailParts.push(`Zone: ${zone}`);
+      }
+
+      if (date) {
+        detailParts.push(`Retrieved: ${formatDate(date)}`);
+      }
+
+      document.getElementById("details").textContent =
+        detailParts.join(" | ");
+
+      document.getElementById("barcodeText").textContent = code;
+
+      try {
+        JsBarcode("#barcode", code, {
+          format: "CODE128",
+          displayValue: false,
+          height: 42,
+          width: 1.5,
+          margin: 0
+        });
+      } catch (error) {
+        console.error(error);
+        showError("The collection value could not be rendered.");
+      }
+    }
+
+    document
+      .getElementById("printButton")
+      .addEventListener("click", () => window.print());
+  </script>
+</body>
+</html>
